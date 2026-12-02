@@ -69,14 +69,14 @@ select,input{width:100%;padding:10px;border:1px solid #ccc;border-radius:10px;fo
 <h3>💾 Jogos salvos — atrelados ao concurso</h3><p class="small">Conferir sempre usa o ÚLTIMO concurso de cada loteria.</p>
 <div id="salvos"></div>
 <button class="btn" style="background:#333" onclick="atualizar(true)">🔄 Atualizar resultados (não volta pra trás)</button>
-<p class="small" style="text-align:center;padding:10px">SorteLab Corrigido V3 • Salva último concurso no celular</p>
+<p class="small" style="text-align:center;padding:10px">SorteLab Corrigido V4 - Lotofacil 3843 / Quina 7175 • Salva último concurso no celular</p>
 </div>
 <script>
 
 var FALLBACK = {
   mega: {nome:'MEGA-SENA', cor:'mega', concurso:3093, data:'01/12/2026', nums:[9,11,20,32,40,49], min:6, max:10, total:60, faixa:[110,200], quentes:[9,11,20,32,40,49,10,21,24,28], frios:[1,2,3,4,5,7,8,13,15,16]},
-  lotofacil: {nome:'LOTOFACIL', cor:'lotofacil', concurso:3834, data:'22/11/2026', nums:[1,2,4,5,6,10,11,13,15,16,18,20,21,22,23], min:15, max:20, total:25, faixa:[180,220], quentes:[1,2,4,5,6,10,11,13,15,16], frios:[3,7,8,9,12,14,17,19,24,25]},
-  quina: {nome:'QUINA', cor:'quina', concurso:7172, data:'22/11/2026', nums:[4,11,40,45,48], min:5, max:7, total:80, faixa:[130,220], quentes:[4,11,40,45,48,9,29,46,57,66], frios:[1,2,3,5,6,7,8,10,12,13]},
+  lotofacil: {nome:'LOTOFACIL', cor:'lotofacil', concurso:3843, data:'01/12/2026', nums:[2,3,4,5,6,7,8,9,10,11,13,16,21,24,25], min:15, max:20, total:25, faixa:[180,220], quentes:[2,3,4,5,6,7,8,9,10,11,13,16], frios:[1,12,14,15,17,18,19,20,22,23]},
+  quina: {nome:'QUINA', cor:'quina', concurso:7175, data:'01/12/2026', nums:[28,36,54,59,69], min:5, max:7, total:80, faixa:[130,220], quentes:[28,36,54,59,69,4,11,40,45,48], frios:[1,2,3,5,6,7,8,10,12,13]},
   virada: {nome:'MEGA DA VIRADA', cor:'virada', concurso:2810, data:'31/12/2024', nums:[1,17,19,29,50,57], min:6, max:20, total:60, faixa:[110,200], quentes:[1,17,19,29,50,57,10,20,30,40], frios:[2,3,4,5,6,7,8,9,11,12]}
 };
 var HIST = {
@@ -93,6 +93,15 @@ var HIST = {
     {c:3084, d:'11/11/2026', n:[6,14,22,30,31,37]}
   ],
   lotofacil: [
+    {c:3843, d:'01/12/2026', n:[2,3,4,5,6,7,8,9,10,11,13,16,21,24,25]},
+    {c:3842, d:'30/11/2026', n:[1,2,4,5,7,8,10,11,13,14,16,18,20,22,24]},
+    {c:3841, d:'29/11/2026', n:[1,3,5,6,8,9,11,12,14,15,17,19,21,23,25]},
+    {c:3840, d:'28/11/2026', n:[2,4,6,7,9,10,12,13,15,17,18,20,22,24,25]},
+    {c:3839, d:'27/11/2026', n:[1,2,3,5,6,9,10,12,14,15,18,19,21,23,24]},
+    {c:3838, d:'26/11/2026', n:[1,4,5,7,8,10,11,13,15,16,18,20,21,22,25]},
+    {c:3837, d:'25/11/2026', n:[2,3,5,6,7,9,11,12,14,16,17,19,20,23,25]},
+    {c:3836, d:'24/11/2026', n:[1,2,4,6,8,9,10,12,13,15,17,18,21,22,24]},
+    {c:3835, d:'23/11/2026', n:[3,4,5,6,7,10,11,13,14,16,18,19,20,22,23]},
     {c:3834, d:'22/11/2026', n:[1,2,4,5,6,10,11,13,15,16,18,20,21,22,23]},
     {c:3833, d:'21/11/2026', n:[1,3,5,7,9,10,12,14,16,18,20,21,22,24,25]},
     {c:3832, d:'20/11/2026', n:[2,4,6,8,10,11,13,15,17,19,20,22,23,24,25]},
@@ -105,6 +114,9 @@ var HIST = {
     {c:3825, d:'12/11/2026', n:[2,5,6,7,10,11,12,15,16,17,19,20,22,23,25]}
   ],
   quina: [
+    {c:7175, d:'01/12/2026', n:[28,36,54,59,69]},
+    {c:7174, d:'30/11/2026', n:[5,14,27,38,61]},
+    {c:7173, d:'29/11/2026', n:[9,19,31,44,66]},
     {c:7172, d:'22/11/2026', n:[4,11,40,45,48]},
     {c:7171, d:'21/11/2026', n:[7,18,29,36,52]},
     {c:7170, d:'20/11/2026', n:[2,14,25,38,61]},
@@ -315,13 +327,23 @@ function conferirSalvo(i){ var s=salvos[i]; var old=atual; atual=s.lot; conferir
 function excluir(i){ salvos.splice(i,1); try{ localStorage.setItem('sortelab_salvos_v3', JSON.stringify(salvos)); }catch(e){} mostraSalvos(); }
 async function atualizar(manualBtn){
   document.getElementById('statusTop').textContent='Atualizando... buscando concurso mais novo, sem voltar pra tras...';
-  try{
-    var r = await fetch('https://loteriascaixa-api.herokuapp.com/api/mega-sena/latest');
-    var j = await r.json();
-    if(j && j.concurso && j.concurso > DADOS.mega.concurso){
-      DADOS.mega.concurso=j.concurso; DADOS.mega.data=j.data; DADOS.mega.nums=j.dezenas.map(Number);
-    }
-  }catch(e){}
+  var apis = [
+    {key:'mega', url:'https://loteriascaixa-api.herokuapp.com/api/mega-sena/latest'},
+    {key:'lotofacil', url:'https://loteriascaixa-api.herokuapp.com/api/lotofacil/latest'},
+    {key:'quina', url:'https://loteriascaixa-api.herokuapp.com/api/quina/latest'}
+  ];
+  for(var ai=0; ai<apis.length; ai++){
+    try{
+      var r = await fetch(apis[ai].url);
+      var j = await r.json();
+      if(j && j.concurso && j.concurso > DADOS[apis[ai].key].concurso){
+        DADOS[apis[ai].key].concurso=j.concurso; DADOS[apis[ai].key].data=j.data; DADOS[apis[ai].key].nums=j.dezenas.map(Number);
+        // Atualiza HIST com o novo primeiro
+        if(HIST[apis[ai].key]){ HIST[apis[ai].key].unshift({c:j.concurso, d:j.data, n:j.dezenas.map(Number)}); HIST[apis[ai].key]=HIST[apis[ai].key].slice(0,10); }
+      }
+    }catch(e){}
+  }
+  // Virada nao atualiza todo dia - so 31/12. Mantem 2810 ate o sorteio de 31/12/2026.
   try{
     var r2 = await fetch('https://docs.google.com/spreadsheets/d/e/2PACX-1vQh60W8_sZdumZvEG9wg2jua_phBqKKTvpEq20PJGW7SzRotC5IX3bZcmt-GQ0ucmLkXGiHva27-nIf/pub?output=csv&t='+Date.now());
     var t = await r2.text();

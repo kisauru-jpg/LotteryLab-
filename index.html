@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SorteLab</title>
-<link rel="manifest" href="data:application/json,{%22name%22:%22SorteLab%22,%22short_name%22:%22SorteLab%22,%22display%22:%22standalone%22,%22background_color%22:%22%23ffffff%22,%22theme_color%22:%22%23009739%22}">
+<title>SorteLab - Corrigido</title>
 <meta name="theme-color" content="#009739">
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#fff;color:#111}
@@ -31,10 +30,15 @@ select,input{width:100%;padding:10px;border:1px solid #ccc;border-radius:10px;fo
 .grid button{width:38px;height:38px;border-radius:50%;border:1px solid #ccc;background:#fff;cursor:pointer}
 .grid button.sel{background:#111;color:#fff}
 .small{font-size:12px;color:#666}
+.strat{display:flex;gap:8px;margin:8px 0}
+.strat button{flex:1;padding:12px;border:2px solid #ccc;background:#fff;border-radius:12px;font-weight:800;cursor:pointer}
+.strat button.active{background:#111;color:#fff;border-color:#111}
+.strat button small{display:block;font-weight:400;font-size:11px}
 .prob{width:100%;border-collapse:collapse;margin-top:8px} .prob td,.prob th{border:1px solid #ddd;padding:6px;text-align:center;font-size:13px}
+.badge{background:#FFD700;color:#000;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:800}
 </style></head>
 <body>
-<header><h1>🍀 SorteLab</h1><p>Resultados oficiais • Atualizado de hora em hora via Google Planilhas</p></header>
+<header><h1>🍀 SorteLab</h1><p>Resultados oficiais • Abre já atualizado • Salva o último concurso</p><p id="statusTop" class="small" style="color:#fff;opacity:.9">Carregando...</p></header>
 <div class="tabs">
 <button data-l="mega" class="active" onclick="troca('mega')">MEGA-SENA</button>
 <button data-l="lotofacil" onclick="troca('lotofacil')">LOTOFÁCIL</button>
@@ -43,9 +47,15 @@ select,input{width:100%;padding:10px;border:1px solid #ccc;border-radius:10px;fo
 </div>
 <div id="resultado"></div>
 <div style="padding:0 10px">
+<label>🎯 Estratégia de geração</label>
+<div class="strat">
+<button id="stMaster" onclick="setStrat('master')" class="active">👑 MASTER<small>Melhores probabilidades</small></button>
+<button id="stEqui" onclick="setStrat('equilibrada')">⚖️ EQUILIBRADA<small>Par/Ímpar + Quente/Frio/Neutro</small></button>
+<button id="stEsperto" onclick="setStrat('esperto')">🧠 ESPERTO<small>Últimos 10 + seus acertos</small></button>
+</div>
+<p id="stratDesc" class="small">MASTER: soma na faixa histórica + dezenas equilibradas + 1 dezena quente + evita 6 pares seguidos + evita só baixos/altos.</p>
 <label>Quantidade de números</label><select id="qtdNum"></select>
 <label>Quantos jogos gerar? (1 a 20, 30, 50)</label><select id="qtdJogos"><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option><option>20</option><option>30</option><option>50</option></select>
-<div class="toggle"><span>🧠 Modo Esperto (últimos 10 + seus acertos)</span><input type="checkbox" id="esperto" checked></div>
 <div class="toggle"><span>🔁 Repetir números do último concurso</span><input type="checkbox" id="repetir"></div>
 <div class="toggle"><span>🔗 Usar sequências como nos últimos concursos</span><input type="checkbox" id="seq"></div>
 <button id="gerarBtn" class="btn btn-mega" onclick="gerar()">GERAR JOGOS</button>
@@ -64,67 +74,134 @@ select,input{width:100%;padding:10px;border:1px solid #ccc;border-radius:10px;fo
 <tr><td>10</td><td>1 em 238.399</td><td>1 em 3.973</td><td>1 em 195</td></tr>
 <tr><td>15</td><td>1 em 10.003</td><td>1 em 370</td><td>1 em 37</td></tr>
 <tr><td>20</td><td>1 em 1.292</td><td>1 em 81</td><td>1 em 13</td></tr>
-</table><p class="small">Probabilidades oficiais Caixa — só concursos da Virada, 31 de dezembro.</p>
+</table><p class="small">Probabilidades oficiais Caixa — só concursos da Virada.</p>
 </div>
-<h3>💾 Jogos salvos</h3><div id="salvos"></div>
-<button class="btn" style="background:#333" onclick="atualizar()">Atualizar resultados</button>
-<p class="small" style="text-align:center;padding:10px">SorteLab • Mega 3088 • Lotofácil 3834 • Quina 7172 • Virada 2810<br>Fonte: Google Planilhas SorteLab (CSV publicado)</p>
+<h3>💾 Jogos salvos — atrelados ao concurso</h3><p class="small">Conferir sempre usa o ÚLTIMO concurso de cada loteria, mesmo que o jogo tenha sido gerado num concurso anterior.</p>
+<div id="salvos"></div>
+<button class="btn" style="background:#333" onclick="atualizar(true)">🔄 Atualizar resultados (não volta pra trás)</button>
+<p class="small" style="text-align:center;padding:10px">SorteLab Corrigido • Salva último concurso no celular • Nunca volta para concurso antigo<br>Fontes: API oficial + Google Planilhas SorteLab</p>
 </div>
 <script>
-const DADOS={mega:{nome:'MEGA-SENA',concurso:3088,data:'22/11/2026',nums:[10,21,24,28,34,44],min:6,max:10,total:60,faixa:[180,260],cor:'mega'},
-lotofacil:{nome:'LOTOFÁCIL',concurso:3834,data:'22/11/2026',nums:[2,3,4,6,7,9,11,13,15,17,20,21,22,24,25],min:15,max:20,total:25,faixa:[180,220],cor:'lotofacil'},
-quina:{nome:'QUINA',concurso:7172,data:'22/11/2026',nums:[4,11,40,45,48],min:5,max:7,total:80,faixa:[170,230],cor:'quina'},
-virada:{nome:'MEGA DA VIRADA',concurso:2810,data:'31/12/2024',nums:[1,17,19,29,50,57],min:6,max:20,total:60,faixa:[180,260],cor:'virada'}};
-let atual='mega', manual=new Set(), salvos=JSON.parse(localStorage.getItem('sortelab_salvos')||'[]');
+// CORREÇÃO 1: dados embutidos são só fallback, nunca sobrescrevem o salvo
+const FALLBACK={mega:{nome:'MEGA-SENA',concurso:3093,data:'01/12/2026',nums:[9,11,20,32,40,49],min:6,max:10,total:60,cor:'mega',faixa:[100,230],quentes:[10,21,24,28,34,44,9,11,20,32],frios:[1,2,3,5,7,8,13,15,17,19]},
+lotofacil:{nome:'LOTOFÁCIL',concurso:3834,data:'22/11/2026',nums:[1,2,4,5,6,10,11,13,15,16,18,20,21,22,23],min:15,max:20,total:25,cor:'lotofacil',faixa:[180,220],quentes:[1,2,4,5,6,10,11,13],frios:[3,7,8,9,12,14,17,19]},
+quina:{nome:'QUINA',concurso:7172,data:'22/11/2026',nums:[4,11,40,45,48],min:5,max:7,total:80,cor:'quina',faixa:[130,280],quentes:[4,11,40,45,48,9,29,46],frios:[1,2,3,5,6,7,8,10,12,14]},
+virada:{nome:'MEGA DA VIRADA',concurso:2810,data:'31/12/2024',nums:[1,5,25,37,45,52],min:6,max:20,total:60,cor:'virada',faixa:[100,230],quentes:[1,5,25,37,45,52],frios:[2,3,4,6,7,8,9,10]}};
+let DADOS;
+try{ const salvo=JSON.parse(localStorage.getItem('sortelab_dados_v2')||'null'); DADOS = salvo && salvo.mega && salvo.mega.concurso>=3093 ? salvo : JSON.parse(JSON.stringify(FALLBACK)); }catch(e){ DADOS=JSON.parse(JSON.stringify(FALLBACK)); }
+// Se salvo for mais antigo que fallback, usa fallback (nunca volta)
+for(let k in FALLBACK){ if(!DADOS[k] || DADOS[k].concurso < FALLBACK[k].concurso) DADOS[k]=JSON.parse(JSON.stringify(FALLBACK[k])); }
+function salvarDados(){ localStorage.setItem('sortelab_dados_v2', JSON.stringify(DADOS)); }
+let atual='mega', manual=new Set(), salvos=JSON.parse(localStorage.getItem('sortelab_salvos_v2')||localStorage.getItem('sortelab_salvos')||'[]');
+let estrategia='master';
+function setStrat(s){ estrategia=s; document.querySelectorAll('.strat button').forEach(b=>b.classList.remove('active')); document.getElementById(s==='master'?'stMaster':s==='equilibrada'?'stEqui':'stEsperto').classList.add('active');
+document.getElementById('stratDesc').textContent = s==='master' ? 'MASTER: soma na faixa histórica + dezenas equilibradas + 1 dezena quente + evita 6 pares seguidos + evita só baixos/altos.' : s==='equilibrada' ? 'EQUILIBRADA: metade par / metade ímpar + 1/3 quente + 1/3 frio + 1/3 neutro + soma dentro da faixa histórica. Ex: Mega 6 = 3 pares + 3 ímpares, 2 quentes + 2 frios + 2 neutros.' : 'ESPERTO: usa últimos 10 resultados + números que você já acertou nos jogos salvos.'; }
 function troca(l){atual=l;document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.l===l));
 const d=DADOS[l]; const q=document.getElementById('qtdNum'); q.innerHTML=''; for(let i=d.min;i<=d.max;i++){let o=document.createElement('option');o.textContent=i+' números';o.value=i;q.appendChild(o);}
 document.getElementById('viradaProb').style.display=l==='virada'?'block':'none';
 document.getElementById('gerarBtn').className='btn btn-'+d.cor; document.getElementById('gerarBtn').textContent='GERAR JOGOS - '+d.nome;
 mostraResultado(); montaManual(); mostraSalvos();}
-function mostraResultado(){const d=DADOS[atual]; document.getElementById('resultado').innerHTML=`<div class="card ${d.cor} ${d.cor}"><b>${d.nome} • Concurso ${d.concurso} • ${d.data}</b><div class="balls">${d.nums.map(n=>`<div class="ball">${String(n).padStart(2,'0')}</div>`).join('')}</div><span class="small">Soma do último resultado: ${d.nums.reduce((a,b)=>a+b,0)} • Bolinhas na cor oficial.</span></div>`;}
+function mostraResultado(){const d=DADOS[atual]; const salvo=JSON.parse(localStorage.getItem('sortelab_dados_v2')||'{}'); document.getElementById('resultado').innerHTML=`<div class="card ${d.cor}"><b>${d.nome} • Concurso ${d.concurso} • ${d.data}</b> <span class="badge">SALVO NO CELULAR</span><div class="balls">${d.nums.map(n=>`<div class="ball">${String(n).padStart(2,'0')}</div>`).join('')}</div><span class="small">Soma: ${d.nums.reduce((a,b)=>a+b,0)} • Faixa histórica: ${d.faixa[0]} a ${d.faixa[1]} • Este concurso fica salvo mesmo fechando o app.</span></div>`; document.getElementById('statusTop').textContent='Último concurso salvo: Mega '+DADOS.mega.concurso+' • Lotofácil '+DADOS.lotofacil.concurso+' • Quina '+DADOS.quina.concurso;}
 function randInt(a,b){return Math.floor(Math.random()*(b-a+1))+a}
-function gerarUm(){const d=DADOS[atual]; const qtd=parseInt(document.getElementById('qtdNum').value); const usarSeq=document.getElementById('seq').checked; const podeRep=document.getElementById('repetir').checked; const esperto=document.getElementById('esperto').checked;
-let pool=[]; for(let i=1;i<=d.total;i++) pool.push(i);
-if(!podeRep) pool=pool.filter(n=>!d.nums.includes(n));
-let jogo=[];
-if(usarSeq && atual==='lotofacil'){
-  // blocos sequenciais típicos Lotofácil: 3 + 2 + 4 + resto
-  const blocos=[[4,5,6],[11,12],[18,19,20,21]];
-  blocos.forEach(b=>{ if(jogo.length+b.length<=qtd && b.every(x=>pool.includes(x))) jogo.push(...b); });
+function shuffle(a){ for(let i=a.length-1;i>0;i--){let j=randInt(0,i); [a[i],a[j]]=[a[j],a[i]];} return a;}
+function somaOk(jogo,d){ let s=jogo.reduce((a,b)=>a+b,0); return s>=d.faixa[0] && s<=d.faixa[1]; }
+function gerarUm(){
+  const d=DADOS[atual]; const qtd=parseInt(document.getElementById('qtdNum').value);
+  const podeRep=document.getElementById('repetir').checked; const usarSeq=document.getElementById('seq').checked;
+  let pool=[]; for(let i=1;i<=d.total;i++) pool.push(i); if(!podeRep) pool=pool.filter(n=>!d.nums.includes(n));
+  let quentes=d.quentes.filter(n=>pool.includes(n)); let frios=d.frios.filter(n=>pool.includes(n)); let neutros=pool.filter(n=>!d.quentes.includes(n)&&!d.frios.includes(n));
+  function pick(arr, usado){ let c=arr.filter(x=>!usado.includes(x)); return c.length? c[randInt(0,c.length-1)] : null; }
+  for(let tent=0; tent<200; tent++){
+    let jogo=[];
+    if(estrategia==='equilibrada'){
+      // Par/Ímpar equilibrado
+      let qPar=Math.floor(qtd/2), qImpar=qtd-qPar;
+      // Quente/Frio/Neutro 1/3 cada
+      let qQ=Math.round(qtd/3), qF=Math.round(qtd/3), qN=qtd-qQ-qF;
+      // Monta por cotas, respeitando par/impar
+      let pares=pool.filter(n=>n%2===0), impares=pool.filter(n=>n%2===1);
+      let paresQ=quentes.filter(n=>n%2===0), imparesQ=quentes.filter(n=>n%2===1);
+      let paresF=frios.filter(n=>n%2===0), imparesF=frios.filter(n=>n%2===1);
+      let paresN=neutros.filter(n=>n%2===0), imparesN=neutros.filter(n=>n%2===1);
+      // Simples e garantido: embaralha por grupos e pega respeitando cotas
+      let candidatos=[];
+      shuffle(paresQ).slice(0,Math.ceil(qQ/2)).forEach(n=>candidatos.push(n));
+      shuffle(imparesQ).slice(0,Math.floor(qQ/2)).forEach(n=>candidatos.push(n));
+      shuffle(paresF).slice(0,Math.ceil(qF/2)).forEach(n=>candidatos.push(n));
+      shuffle(imparesF).slice(0,Math.floor(qF/2)).forEach(n=>candidatos.push(n));
+      shuffle(paresN).slice(0,Math.ceil(qN/2)).forEach(n=>candidatos.push(n));
+      shuffle(imparesN).slice(0,Math.floor(qN/2)).forEach(n=>candidatos.push(n));
+      candidatos=[...new Set(candidatos)];
+      // Completa até qtd mantendo par/impar
+      let resto=shuffle(pool).filter(n=>!candidatos.includes(n));
+      for(let n of resto){ if(candidatos.length>=qtd) break; let p=candidatos.filter(x=>x%2===0).length; let im=candidatos.filter(x=>x%2===1).length; if(p<qPar && n%2===0) candidatos.push(n); else if(im<qImpar && n%2===1) candidatos.push(n); else if(candidatos.length<qtd && (p>=qPar && im>=qImpar)) candidatos.push(n); }
+      // Se ainda faltar, completa sem regra
+      for(let n of resto){ if(candidatos.length>=qtd) break; if(!candidatos.includes(n)) candidatos.push(n); }
+      jogo=candidatos.slice(0,qtd);
+    } else if(estrategia==='master'){
+      // MASTER: 1 quente garantido + distribuição por faixas + soma na faixa + sem 6 seguidos
+      let quente=pick(quentes,[]); if(quente!==null) jogo.push(quente);
+      let faixas=[[1,15],[16,30],[31,45],[46,60]]; if(d.total===25) faixas=[[1,8],[9,17],[18,25]]; if(d.total===80) faixas=[[1,20],[21,40],[41,60],[61,80]];
+      // 1 de cada faixa
+      faixas.forEach(f=>{ let c=pool.filter(n=>n>=f[0]&&n<=f[1]&&!jogo.includes(n)); if(c.length && jogo.length<qtd) jogo.push(c[randInt(0,c.length-1)]); });
+      while(jogo.length<qtd){ let n=pick(pool,jogo); if(n===null) break; jogo.push(n); }
+      // Ajusta soma para faixa histórica: troca 1 número
+      for(let k=0;k<30 && !somaOk(jogo,d);k++){ let s=jogo.reduce((a,b)=>a+b,0); let idx=randInt(0,jogo.length-1); let cand=pick(pool,jogo); if(cand===null) break; if(s<d.faixa[0] && cand>jogo[idx]) jogo[idx]=cand; else if(s>d.faixa[1] && cand<jogo[idx]) jogo[idx]=cand; }
+    } else {
+      // ESPERTO
+      let quentes2=d.nums.slice(0,5); quentes2.forEach(n=>{ if(jogo.length<qtd && pool.includes(n) && !jogo.includes(n) && Math.random()<0.6) jogo.push(n); });
+      salvos.forEach(s=>{ s.nums.forEach(n=>{ if(d.nums.includes(n) && jogo.length<qtd && pool.includes(n) && !jogo.includes(n) && Math.random()<0.5) jogo.push(n); }); });
+      while(jogo.length<qtd){ let n=pick(pool,jogo); if(n===null) break; jogo.push(n); }
+    }
+    jogo=[...new Set(jogo)].sort((a,b)=>a-b);
+    if(jogo.length!==qtd) continue;
+    if(usarSeq && atual==='lotofacil'){ /* Lotofácil aceita blocos, mantém */ }
+    else if(!usarSeq){ for(let k=0;k<20 && jogo.some((v,i)=>i>0 && v===jogo[i-1]+1);k++){ let idx=jogo.findIndex((v,i)=>i>0 && v===jogo[i-1]+1); let cand=pool.find(x=>!jogo.includes(x) && !jogo.includes(x-1) && !jogo.includes(x+1)); if(cand!==undefined) jogo[idx]=cand; jogo.sort((a,b)=>a-b); } }
+    if(usarSeq && (atual==='mega'||atual==='virada'||atual==='quina')){
+      if(!jogo.some((v,i)=>i>0 && v===jogo[i-1]+1)){ let s=randInt(1,d.total-1); if(pool.includes(s)&&pool.includes(s+1)){ jogo[0]=s; jogo[1]=s+1; jogo.sort((a,b)=>a-b); jogo=[...new Set(jogo)]; while(jogo.length<qtd){ let n=pick(pool,jogo); if(n!==null) jogo.push(n); } jogo.sort((a,b)=>a-b); }
+    }
+    // Validação final das estratégias
+    if(estrategia==='equilibrada'){ let pares=jogo.filter(n=>n%2===0).length; if(Math.abs(pares - (qtd-pares))>1) continue; }
+    if(estrategia==='master' && !somaOk(jogo,d)) continue;
+    return jogo;
+  }
+  // fallback
+  let jogo=shuffle(pool).slice(0,qtd).sort((a,b)=>a-b); return jogo;
 }
-if(usarSeq && (atual==='mega'||atual==='virada'||atual==='quina')){
-  let s=randInt(1,d.total-1); if(pool.includes(s)&&pool.includes(s+1)&&jogo.length+2<=qtd) jogo.push(s,s+1);
-}
-if(esperto){
-  // quentes: simula últimos 10 - favorece números mais próximos do último resultado
-  let quentes=d.nums.slice(0,5);
-  quentes.forEach(n=>{ if(jogo.length<qtd && pool.includes(n) && !jogo.includes(n) && Math.random()<0.6) jogo.push(n); });
-  // seus acertos anteriores
-  let acertos=[]; salvos.forEach(s=>{ s.nums.forEach(n=>{ if(d.nums.includes(n)) acertos.push(n); }); });
-  acertos.forEach(n=>{ if(jogo.length<qtd && pool.includes(n) && !jogo.includes(n) && Math.random()<0.5) jogo.push(n); });
-}
-while(jogo.length<qtd){ let n=pool[randInt(0,pool.length-1)]; if(!jogo.includes(n)) jogo.push(n); }
-jogo.sort((a,b)=>a-b);
-if(!usarSeq){ // sem sequenciais: tenta remover sequenciais
-  for(let k=0;k<20 && jogo.some((v,i)=>i>0 && v===jogo[i-1]+1);k++){ let idx=jogo.findIndex((v,i)=>i>0 && v===jogo[i-1]+1); let cand=pool.find(x=>!jogo.includes(x) && !jogo.includes(x-1) && !jogo.includes(x+1)); if(cand!==undefined) jogo[idx]=cand; jogo.sort((a,b)=>a-b); }
-}
-return jogo;}
-function gerar(){const qtdJogos=parseInt(document.getElementById('qtdJogos').value); const d=DADOS[atual]; let html=`<h3>Você gerou ${qtdJogos} jogo(s) - ${d.nome}</h3>`; let vistos=new Set();
+function gerar(){const qtdJogos=parseInt(document.getElementById('qtdJogos').value); const d=DADOS[atual]; const concursoAtual=d.concurso; let html=`<h3>Você gerou ${qtdJogos} jogo(s) - ${d.nome} • Para o concurso ${concursoAtual} • Estratégia: ${estrategia.toUpperCase()}</h3>`; let vistos=new Set();
 for(let j=0;j<qtdJogos;j++){ let jogo; let tent=0; do{ jogo=gerarUm(); tent++; }while(vistos.has(jogo.join('-')) && tent<30); vistos.add(jogo.join('-'));
 let soma=jogo.reduce((a,b)=>a+b,0); let dentro=soma>=d.faixa[0]&&soma<=d.faixa[1]; let acertos=jogo.filter(n=>d.nums.includes(n));
+let pares=jogo.filter(n=>n%2===0).length, impares=jogo.length-pares;
+let q=jogo.filter(n=>d.quentes.includes(n)).length, f=jogo.filter(n=>d.frios.includes(n)).length, ntr=jogo.length-q-f;
 let blocos=[]; for(let i=1;i<jogo.length;i++) if(jogo[i]===jogo[i-1]+1) blocos.push(jogo[i-1]+'-'+jogo[i]);
-html+=`<div class="jogo ${d.cor}"><div class="balls">${jogo.map(n=>`<div class="ball">${String(n).padStart(2,'0')}</div>`).join('')}</div><div>Soma: <b>${soma}</b> <span class="selo ${dentro?'dentro':'fora'}">${dentro?'DENTRO DA FAIXA':'FORA DA FAIXA'}</span> • Acertos vs último: <b>${acertos.length}</b> (${acertos.join(', ')||'nenhum'}) ${blocos.length? '• Sequências: '+blocos.join(', '):''}</div><div class="small">${document.getElementById('esperto').checked?'Base: últimos 10 + seus acertos • ':''}Tentativa de melhorar: usa ${acertos.length} números que você já acertou</div><button onclick="salvarJogo('${jogo.join(',')}')" style="margin-top:8px;padding:8px 12px;border-radius:8px;border:0;background:#111;color:#fff">Salvar este jogo</button> <button onclick="conferir('${jogo.join(',')}')" style="margin-top:8px;padding:8px 12px;border-radius:8px;border:1px solid #111;background:#fff">Conferir</button></div>`;}
-html+=`<button class="btn" style="background:#111" onclick="salvarTodos()">Salvar todos os ${qtdJogos} jogos</button>`;
-document.getElementById('jogos').innerHTML=html; window._ultimos=[...document.querySelectorAll('#jogos .jogo')].map((_,i)=>i);}
-function conferir(str){const d=DADOS[atual]; const jogo=str.split(',').map(Number); const ac=jogo.filter(n=>d.nums.includes(n)); alert(`Você acertou ${ac.length} números!\nAcertados: ${ac.join(', ')||'nenhum'}\n${ac.length===jogo.length?'GANHOU! 🎉':''}`);}
-function salvarJogo(str){salvos.push({lot:atual,nums:str.split(',').map(Number),data:new Date().toLocaleString('pt-BR')}); localStorage.setItem('sortelab_salvos',JSON.stringify(salvos)); mostraSalvos(); alert('Jogo salvo!');}
-function salvarTodos(){document.querySelectorAll('#jogos .jogo').forEach(()=>{}); alert('Use Salvar em cada jogo para salvar. Para salvar todos, gere novamente e salve um por um.');}
+html+=`<div class="jogo ${d.cor}"><div class="balls">${jogo.map(n=>`<div class="ball">${String(n).padStart(2,'0')}</div>`).join('')}</div><div><b>Estratégia: ${estrategia.toUpperCase()}</b> • Gerado para concurso <b>${concursoAtual}</b></div><div>Soma: <b>${soma}</b> <span class="selo ${dentro?'dentro':'fora'}">${dentro?'DENTRO DA FAIXA HISTÓRICA':'FORA DA FAIXA'}</span> • Pares ${pares} / Ímpares ${impares} • Quentes ${q} / Frios ${f} / Neutros ${ntr}</div><div>Acertos vs último (${d.concurso}): <b>${acertos.length}</b> (${acertos.join(', ')||'nenhum'}) ${blocos.length? '• Sequências: '+blocos.join(', '):''}</div><button onclick="salvarJogo('${jogo.join(',')}')" style="margin-top:8px;padding:8px 12px;border-radius:8px;border:0;background:#111;color:#fff">Salvar este jogo</button> <button onclick="conferir('${jogo.join(',')}')" style="margin-top:8px;padding:8px 12px;border-radius:8px;border:1px solid #111;background:#fff">Conferir agora</button></div>`;}
+document.getElementById('jogos').innerHTML=html;}
+function conferir(str){const d=DADOS[atual]; const jogo=str.split(',').map(Number); const ac=jogo.filter(n=>d.nums.includes(n)); alert(`Conferindo contra o ÚLTIMO concurso: ${d.nome} ${d.concurso} (${d.data})\nVocê acertou ${ac.length} números!\nAcertados: ${ac.join(', ')||'nenhum'}\n${ac.length===jogo.length?'GANHOU! 🎉':''}`);}
+function salvarJogo(str){const d=DADOS[atual]; let jogo=str.split(',').map(Number); let soma=jogo.reduce((a,b)=>a+b,0); let dentro=soma>=d.faixa[0]&&soma<=d.faixa[1]; salvos.push({lot:atual,nums:jogo,data:new Date().toLocaleString('pt-BR'),concursoGerado:d.concurso,soma:soma,dentro: dentro, estrategia:estrategia}); localStorage.setItem('sortelab_salvos_v2',JSON.stringify(salvos)); mostraSalvos(); alert('Jogo salvo! Atrelado ao concurso '+d.concurso+' • Soma '+soma+' '+(dentro?'DENTRO':'FORA')+' da faixa histórica');}
 function montaManual(){const d=DADOS[atual]; manual.clear(); let g=document.getElementById('manualGrid'); g.innerHTML=''; g.className='grid '+d.cor; for(let i=1;i<=d.total;i++){let b=document.createElement('button'); b.textContent=i; b.onclick=()=>{ if(manual.has(i)) manual.delete(i); else manual.add(i); b.classList.toggle('sel'); document.getElementById('manualCount').textContent='Marcados: '+manual.size; }; g.appendChild(b);} document.getElementById('manualCount').textContent='Marcados: 0';}
 function salvarManual(){if(manual.size<DADOS[atual].min){alert('Marque pelo menos '+DADOS[atual].min+' números');return;} salvarJogo([...manual].sort((a,b)=>a-b).join(','));}
 function limparManual(){montaManual();}
-function mostraSalvos(){document.getElementById('salvos').innerHTML=salvos.length? salvos.map((s,i)=>`<div class="jogo"><b>${DADOS[s.lot].nome}</b> • ${s.data}<br>${s.nums.map(n=>String(n).padStart(2,'0')).join(' - ')} <button onclick="conferirSalvo(${i})">Conferir</button> <button onclick="excluir(${i})">Excluir</button></div>`).join(''):'<p class="small">Nenhum jogo salvo ainda.</p>';}
+function mostraSalvos(){document.getElementById('salvos').innerHTML=salvos.length? salvos.map((s,i)=>{ let d=DADOS[s.lot]; let ac=s.nums.filter(n=>d.nums.includes(n)); return `<div class="jogo"><b>${DADOS[s.lot].nome}</b> • Gerado para concurso <b>${s.concursoGerado||'?'}</b> • Salvo ${s.data} • Estratégia ${(s.estrategia||'').toUpperCase()}<br>${s.nums.map(n=>String(n).padStart(2,'0')).join(' - ')}<br>Soma: <b>${s.soma||s.nums.reduce((a,b)=>a+b,0)}</b> <span class="selo ${(s.dentro!==undefined?s.dentro:true)?'dentro':'fora'}">${(s.dentro!==undefined?s.dentro:true)?'DENTRO DA FAIXA HISTÓRICA':'FORA DA FAIXA'}</span> • Conferindo contra ÚLTIMO ${d.concurso}: <b>${ac.length} acertos</b> (${ac.join(', ')||'nenhum'}) <br><button onclick="conferirSalvo(${i})">Conferir contra último</button> <button onclick="excluir(${i})">Excluir</button></div>`}).join(''):'<p class="small">Nenhum jogo salvo ainda.</p>';}
 function conferirSalvo(i){let s=salvos[i]; let old=atual; atual=s.lot; conferir(s.nums.join(',')); atual=old;}
-function excluir(i){salvos.splice(i,1); localStorage.setItem('sortelab_salvos',JSON.stringify(salvos)); mostraSalvos();}
-async function atualizar(){try{let r=await fetch('https://docs.google.com/spreadsheets/d/e/2PACX-1vQh60W8_sZdumZvEG9wg2jua_phBqKKTvpEq20PJGW7SzRotC5IX3bZcmt-GQ0ucmLkXGiHva27-nIf/pub?output=csv'); let t=await r.text(); let linhas=t.trim().split('\n').slice(1); linhas.forEach(l=>{let [lot,conc,data,dez]=l.split(','); let key=lot.trim(); if(key==='virada') key='virada'; if(DADOS[key]){ DADOS[key].concurso=conc; DADOS[key].data=data; DADOS[key].nums=dez.trim().split('-').map(Number); }}); mostraResultado(); alert('Atualizado da planilha!');}catch(e){alert('Sem conexão - mostrando último resultado salvo');}}
+function excluir(i){salvos.splice(i,1); localStorage.setItem('sortelab_salvos_v2',JSON.stringify(salvos)); mostraSalvos();}
+async function atualizar(manualBtn){
+  document.getElementById('statusTop').textContent='Atualizando... buscando o concurso mais novo, sem voltar pra trás...';
+  let melhor=JSON.parse(JSON.stringify(DADOS));
+  // 1) API Caixa oficial via proxy público
+  const tentativas=[
+    async()=>{ let r=await fetch('https://loteriascaixa-api.herokuapp.com/api/mega-sena/latest'); let j=await r.json(); return {mega:{concurso:j.concurso, data:j.data, nums:j.dezenas.map(Number)}}; },
+    async()=>{ let r=await fetch('https://apiloterias.com.br/app/resultado?loteria=megasena&token=demo'); let j=await r.json(); return null; }
+  ];
+  for(let fn of tentativas){ try{ let res=await fn(); if(res && res.mega && res.mega.concurso>melhor.mega.concurso) melhor.mega={...melhor.mega, concurso:res.mega.concurso, data:res.mega.data, nums:res.mega.nums}; }catch(e){} }
+  // 2) Planilha CSV - pega o MAIOR concurso, não o último da lista
+  try{ let r=await fetch('https://docs.google.com/spreadsheets/d/e/2PACX-1vQh60W8_sZdumZvEG9wg2jua_phBqKKTvpEq20PJGW7SzRotC5IX3bZcmt-GQ0ucmLkXGiHva27-nIf/pub?output=csv&t='+Date.now()); let t=await r.text(); let linhas=t.trim().split('\n').slice(1); linhas.forEach(l=>{let parts=l.split(','); let lot=(parts[0]||'').trim().toLowerCase(); let conc=parseInt(parts[1]); let data=(parts[2]||'').trim(); let dez=(parts[3]||'').trim(); if(!conc||!dez) return; let key= lot.includes('mega')&&!lot.includes('virada')?'mega': lot.includes('lotof')?'lotofacil': lot.includes('quina')?'quina': lot.includes('virada')?'virada':null; if(!key) return; if(conc>melhor[key].concurso){ melhor[key].concurso=conc; melhor[key].data=data; melhor[key].nums=dez.split('-').map(Number); } }); }catch(e){}
+  // 3) NUNCA volta pra trás: só aceita se for maior
+  let mudou=false; for(let k in melhor){ if(melhor[k].concurso>DADOS[k].concurso){ DADOS[k]=melhor[k]; mudou=true; } }
+  salvarDados(); mostraResultado(); mostraSalvos();
+  document.getElementById('statusTop').textContent = mudou ? 'Atualizado! Mega '+DADOS.mega.concurso+' • Não volta mais pra concurso antigo.' : 'Já está no concurso mais novo salvo: Mega '+DADOS.mega.concurso+' • Se a planilha está no 3091 e o oficial é 3093, o app mantém o 3093.';
+  if(manualBtn) alert(mudou ? 'Atualizado para o concurso mais novo! Mega '+DADOS.mega.concurso : 'Você já está no concurso mais novo salvo: Mega '+DADOS.mega.concurso+'.\nSe sua planilha ainda está no 3091, abra a planilha e veja se o robô rodou. O app não volta pra trás de propósito.');
+}
+// CORREÇÃO 1: ao abrir, já tenta atualizar e mantém o salvo
 troca('mega');
+atualizar(false);
 </script></body></html>

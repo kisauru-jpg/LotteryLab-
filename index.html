@@ -51,7 +51,7 @@ select,input{width:100%;padding:10px;border:1px solid #ccc;border-radius:10px;fo
 <div class="strat">
 <button id="stMaster" onclick="setStrat('master')" class="active">👑 MASTER<small>Melhores probabilidades</small></button>
 <button id="stEqui" onclick="setStrat('equilibrada')">⚖️ EQUILIBRADA<small>Par/Ímpar + Quente/Frio/Neutro</small></button>
-<button id="stEsperto" onclick="setStrat('esperto')">🧠 ESPERTO<small>Fechamento + filtros da sua estratégia</small></button>
+<button id="stEsperto" onclick="setStrat('esperto')">🧠 ESPERTO<small>Sua estratégia nova das fotos</small></button>
 </div>
 <p id="stratDesc" class="small">MASTER: soma na faixa histórica + dezenas equilibradas + 1 dezena quente + evita só baixos/altos.</p>
 <label>Quantidade de números</label><select id="qtdNum"></select>
@@ -69,7 +69,7 @@ select,input{width:100%;padding:10px;border:1px solid #ccc;border-radius:10px;fo
 <h3>💾 Jogos salvos — atrelados ao concurso</h3><p class="small">Conferir sempre usa o ÚLTIMO concurso de cada loteria.</p>
 <div id="salvos"></div>
 <button class="btn" style="background:#333" onclick="atualizar(true)">🔄 Atualizar resultados (não volta pra trás)</button>
-<p class="small" style="text-align:center;padding:10px">SorteLab V6 - Esperto Novo + Auto-Update Definitivo - Mega 3095 / Lotofacil 3848 / Quina 7180 - Lotofacil 3843 / Quina 7175 • Salva último concurso no celular</p>
+<p class="small" style="text-align:center;padding:10px">SorteLab V6-FIX - Esperto Novo + Auto-Update Definitivo - Mega 3095 / Lotofacil 3848 / Quina 7180 - Lotofacil 3843 / Quina 7175 • Salva último concurso no celular</p>
 </div>
 <script>
 
@@ -170,7 +170,7 @@ function setStrat(s){
   document.getElementById('stMaster').className = s==='master' ? 'active' : '';
   document.getElementById('stEqui').className = s==='equilibrada' ? 'active' : '';
   document.getElementById('stEsperto').className = s==='esperto' ? 'active' : '';
-  var txt = s==='master' ? 'MASTER: soma na faixa historica + dezenas equilibradas + 1 dezena quente + evita so baixos/altos.' : s==='equilibrada' ? 'ESPERTO: Lotofácil 8-10 repetidas + 7/8 par-ímpar + moldura 9-10 / miolo 5-6 | Mega 3+ acima de 31 + 3/3 par-ímpar + 4 linhas + máx 2 por final | Quina ciclo + máx 2 por quadrante + 3/2 par-ímpar. EQUILIBRADA: metade par / metade impar + 1/3 quente + 1/3 frio + 1/3 neutro + soma dentro da faixa. Ex: Mega 6 = 3 pares + 3 impares, 2 quentes + 2 frios + 2 neutros.' : 'ESPERTO: usa ultimos 10 resultados + numeros que voce ja acertou nos jogos salvos.';
+  var txt = s==='master' ? 'MASTER: soma na faixa historica + dezenas equilibradas + 1 dezena quente + evita so baixos/altos.' : s==='equilibrada' ? 'EQUILIBRADA: metade par / metade impar + 1/3 quente + 1/3 frio + 1/3 neutro + soma dentro da faixa. Ex: Mega 6 = 3 pares + 3 impares, 2 quentes + 2 frios + 2 neutros.' : 'ESPERTO (SUA ESTRATEGIA NOVA): Lotofacil 8-10 repetidas + 7/8 par-impar + moldura 9-10 / miolo 5-6 | Mega 3+ acima de 31 + 3/3 par-impar + 4 linhas + max 2 por final | Quina ciclo + max 2 por quadrante + 3/2 par-impar.';
   document.getElementById('stratDesc').textContent = txt;
 }
 function troca(l){
@@ -473,5 +473,5 @@ async function atualizar(manualBtn){
 try{ troca('mega'); }catch(e){}
 setTimeout(function(){ atualizar(false); }, 1500);
 setInterval(function(){ atualizar(false); }, 30*60*1000);
-document.addEventListener('visibilitychange', function(){ if(!document.hidden) atualizar(false); });catch(e){ document.getElementById('statusTop').textContent='Erro ao abrir: '+e.message; }
+document.addEventListener('visibilitychange', function(){ if(!document.hidden) atualizar(false); });
 </script></body></html>
